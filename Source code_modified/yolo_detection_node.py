@@ -121,9 +121,27 @@ class YoloDetectorNode(Node):
     
         self.cmd_vel_pub.publish(twist)
     
+    def stop_robot(self):
+        self.cmd_vel_pub.publish(Twist())  # all velocities are zero
+
+    def get_distance(self, cx, cy):
+        # Median of a 5x5 patch, ignoring nan, inf and zero readings
+        with self.frame_lock:
+            if self.depth_frame is None:
+                return None
+            patch = self.depth_frame[max(cy - 2, 0):cy + 3, max(cx - 2, 0):cx + 3]
+            valid = patch[np.isfinite(patch) & (patch > 0)]
+        if valid.size == 0:
+            return None
+        return float(np.median(valid))
+
     def stop(self):
 
         self.running = False
+
+        # Do not leave the robot driving when the window is closed
+        if rclpy.ok():
+            self.stop_robot()
 
         if self.spin_thread.is_alive():
             self.spin_thread.join(timeout=1)
@@ -167,6 +185,7 @@ class YoloDetectorNode(Node):
         )
 
         detections = []
+        nearest = None  # (distance, cx) of the closest matching object
         for result in results:
             for box in result.boxes:
                 x1, y1, x2, y2 = map(int, box.xyxy[0])
@@ -198,12 +217,7 @@ class YoloDetectorNode(Node):
                 cv2.circle(frame, (cx, cy), 5, color, -1
                 )
                 # Get distance - 2
-                distance = None
-                with self.frame_lock:
-                    if self.depth_frame is not None:
-                        d = self.depth_frame[cy, cx]
-                        if not np.isnan(d) and d > 0:
-                            distance = d
+                distance = self.get_distance(cx, cy)
 
                 if distance is not None:
                     self.get_logger().info(
@@ -211,10 +225,17 @@ class YoloDetectorNode(Node):
                     cv2.putText(frame, f'Dist: {distance:.2f}m',
                         (cx, cy - 20),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2)
-                    self.hunt_target(cx, frame.shape[1], distance)  # 5 changes 
+                    if nearest is None or distance < nearest[0]:
+                        nearest = (distance, cx)
         # line 189-190 added change 3
         target_found = len(detections) > 0
-        self.search_behaviour(target_found)      
+        if nearest is not None:
+            self.hunt_target(nearest[1], frame.shape[1], nearest[0])  # 5 changes
+        elif target_found and not self.target_reached:
+            # Target is visible but its distance is unknown, so wait
+            self.stop_robot()
+            self.get_logger().info('No valid depth, waiting')
+        self.search_behaviour(target_found)
         current_time = time.time()
         fps = 1.0 / max(current_time - self.prev_time, 1e-6)
         self.prev_time = current_time
@@ -238,7 +259,7 @@ class YoloDetectorNode(Node):
         )
 
 
-        y = 170
+        y = 200
 
         for det in detections[:25]:
 
@@ -283,7 +304,8 @@ def main(args=None):
 
         node.destroy_node()
 
-        rclpy.shutdown()
+        if rclpy.ok():
+            rclpy.shutdown()
 
 
 if __name__ == '__main__':
