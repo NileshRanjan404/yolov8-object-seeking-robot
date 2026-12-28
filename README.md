@@ -6,7 +6,7 @@ I built it for Assignment 4 (Sensors & Perception) of Summer of Robotics, June 2
 
 [![The robot turning until it sees the fire hydrant, then driving to it and stopping, in Gazebo](docs/media/object_hunt.gif)](docs/media/object_hunt.mp4)
 
-*Sped up 4 times. Click for the full recording, or [download it](https://github.com/NileshRanjan404/ERC-ROS/raw/main/docs/media/object_hunt.mp4) (3 min 42 s, 5 MB).*
+*Sped up 4 times. Click for the full recording, or [download it](docs/media/object_hunt.mp4?raw=true) (3 min 42 s, 5 MB).*
 
 In the recorded Gazebo run, the target was `fire hydrant`. The robot turned until it saw the hydrant, drove towards it from about 4.6 m away and reported "Mission Completed" at 0.72 m. The run was recorded in June 2026, before the depth handling below was improved.
 
