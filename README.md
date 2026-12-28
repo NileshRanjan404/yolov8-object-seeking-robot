@@ -8,7 +8,7 @@ I built it for Assignment 4 (Sensors & Perception) of Summer of Robotics, June 2
 
 *Sped up 4 times. Click for the full recording, or [download it](docs/media/object_hunt.mp4?raw=true) (3 min 42 s, 5 MB).*
 
-In the recorded Gazebo run, the target was `fire hydrant`. The robot turned until it saw the hydrant, drove towards it from about 4.6 m away and reported "Mission Completed" at 0.72 m. The run was recorded in June 2026, before the depth handling below was improved.
+In the recorded Gazebo run, the target was `fire hydrant`. The robot turned until it saw the hydrant, drove towards it and reported "Mission Completed" at 0.72 m. The run was recorded in June 2026, before the depth handling below was improved.
 
 ## How it works
 
@@ -52,6 +52,7 @@ Type an object that YOLOv8 knows, such as `fire hydrant`, `chair` or `bottle`. P
 ## Limitations
 
 - Detection ran at about 0.5 frames per second in the recorded run, so the robot reacts late and can stop closer than 0.8 m.
+- The camera and depth images are not synchronised, so distances can be wrong while the robot is turning.
 - It steers straight at the target and does not avoid obstacles.
 - It handles one target per run.
 
